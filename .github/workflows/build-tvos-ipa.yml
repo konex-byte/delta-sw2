@@ -1,0 +1,29 @@
+name: Build unsigned IPA
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch submodules
+        run: |
+          git -c url.https://github.com/.insteadOf=git@github.com: submodule update --init --recursive
+      - name: Build app
+        run: |
+          xcodebuild -workspace Delta.xcworkspace -scheme Delta -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/app \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/app/Build/Products/Release-iphoneos/Delta.app Payload/
+          zip -qry Delta-Switch2.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Delta-Switch2
+          path: Delta-Switch2.ipa
